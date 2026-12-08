@@ -1,5 +1,18 @@
-"""共通チェック: ログイン確認、チームメンバー確認、幹事確認。(仕様書 4.5 節・9.5 節)"""
-# TODO: 認証のステップで以下を実装する
-#   get_current_user  ... Cookie(session_id) → sessions → ユーザー。なければ 401 UNAUTHENTICATED
-#   get_team_context  ... 在籍メンバー (left_at IS NULL) か確認。違えば 404 NOT_FOUND (存在を隠す)
-#   require_admin     ... 幹事 (role = admin) か確認。違えば 403 FORBIDDEN
+from fastapi import Depends, Request
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.errors import AppError
+from app.models.user import User
+from app.services import auth_service
+
+
+def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
+    """ログイン中のユーザーを返す。未ログインなら 401。"""
+    token = request.cookies.get("session_id")
+    if not token:
+        raise AppError(401, "UNAUTHENTICATED", "ログインが必要です")
+    user = auth_service.get_user_by_session(db, token)
+    if not user:
+        raise AppError(401, "UNAUTHENTICATED", "ログインが必要です")
+    return user
