@@ -29,6 +29,7 @@ function SignupForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   // 画面を開いたときに 1 回確認し、ログイン済みなら /teams へ移動する
   useEffect(() => {
@@ -41,6 +42,10 @@ function SignupForm() {
     event.preventDefault(); // ブラウザ標準の送信 (ページの再読み込み) を止める
     setErrors({});
     setFormError("");
+    if (password !== confirmPassword) {
+      setErrors({ confirmPassword: "パスワードが一致しません" });
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -99,6 +104,17 @@ function SignupForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             error={errors.password}
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
+            required
+          />
+            <TextField
+            label="パスワード（確認用）"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            error={errors.confirmPassword}
             autoComplete="new-password"
             minLength={8}
             maxLength={128}
