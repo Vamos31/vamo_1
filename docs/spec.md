@@ -329,6 +329,7 @@ API は、次の順序で検査します。どの段階で落ちたかによっ�
 | **確認ダイアログ** | 削除・退会・無効化など、取り消しにくい操作の前に必ず表示する。 |
 | **エラー表示** | API のエラーは error.message を画面に表示する。入力エラー (422) は該当項目の下に表示する。 |
 | **二重送信** | 送信中はボタンを無効にする。 |
+| **見た目** | アクセントカラーは緑の 1 色。端末のダークモードに合わせる。配色は globals.css、ボタンや入力欄の形は components/ui にまとめ、全画面でそろえる。<br>チーム内のメニューは、広い画面では左側に縦並び、スマホでは上に横並び。 |
 
 ## 6.2 フェーズ 1 の画面一覧
 
@@ -416,7 +417,7 @@ flowchart TD
 |---|---|
 | **パス** | /teams |
 | **権限** | ログイン |
-| **概要** | 自分が所属しているチームの一覧。チーム作成と招待リンクでの参加の入口。 |
+| **概要** | 自分が所属しているチームの一覧 (見出しは「チーム一覧」)。チーム作成と招待リンクでの参加の入口。 |
 | **表示** | - 所属チームの一覧 (チーム名、自分の役割バッジ「幹事」「選手」)。チーム名順。<br>- 所属 0 件のときは「チームを作る」または「招待リンクで参加」の案内を表示する。 |
 | **操作** | - チーム名をクリック → /teams/{id}。<br>- 「チームを作る」→ /teams/new。<br>- 招待リンクの URL を貼る入力欄と「参加画面へ」ボタン → /invite/{token} へ移動する。 |
 | **使う API** | GET /teams |
@@ -442,7 +443,7 @@ flowchart TD
 | **表示** | - 有効: 「◯◯ に参加しますか?」と「参加する」ボタン。<br>- すでに在籍中: 「このチームにはすでに参加しています」と「チームホームへ」ボタン。<br>- 期限切れ・無効化済み (410): 「この招待リンクは使えません。幹事に新しいリンクを依頼してください」。<br>- 存在しないトークン (404): 「ページが見つかりません」。 |
 | **操作** | 「参加する」→ POST /invitations/{token}/accept。成功したら /teams/{team_id} へ移動する。 |
 | **使う API** | GET /invitations/{token}、POST /invitations/{token}/accept |
-| **備考** | 以前このチームを退会した人も同じ画面から再参加できる (選手として復帰)。 |
+| **備考** | 以前このチームを退会した人も同じ画面から再参加できる (選手として復帰)。<br>ログイン中の名前とメールアドレスを表示し、「別のアカウントを使う」(ログアウトして /login?next=... へ) を置く。 |
 
 ### 6.4.6 チームホーム
 
@@ -451,8 +452,8 @@ flowchart TD
 | **パス** | /teams/{id} |
 | **権限** | メンバー |
 | **概要** | 直近の日程と、自分の出欠状況を一目で確認する入口。 |
-| **表示** | - チーム名と自分の役割。<br>- 「直近の日程」: 開始日時が現在以降のものを開始順に最大 5 件。種別バッジ、タイトル、日時、場所、**自分の出欠** (○ △ × / 未回答)、回答締切の状態 (締切間近・締切済み)。<br>- 「未回答で締切前」の日程は目立たせる。 |
-| **操作** | 日程をクリック → 日程詳細。「日程一覧を見る」。幹事には「日程を作る」を表示する。 |
+| **表示** | - チーム名と自分の役割。<br>- 「直近の日程」: 今日 (JST) の 0 時以降の日程を開始順に最大 5 件。種別バッジ、タイトル、日時、場所、**自分の出欠** (○ △ × / 未回答)、回答締切の状態 (締切間近 = 締切まで 48 時間以内・締切済み)。<br>- 「未回答で締切前」の日程は目立たせる。 |
+| **操作** | 日程をクリック → 日程詳細。「日程一覧を見る」。幹事には「日程を作る」を表示する。<br>締切前の日程は、一覧の上で ○ △ × を押すとその場で回答できる (コメントは保持する)。 |
 | **使う API** | GET /teams/{id}、GET /teams/{id}/events?limit=5 |
 | **備考** | フェーズ 2・3 で表示が増える (6.7 節)。 |
 
@@ -464,8 +465,8 @@ flowchart TD
 | **権限** | メンバー |
 | **概要** | 日程の一覧と、それぞれの出欠の回答状況。 |
 | **表示** | - 1 行 = 種別、タイトル、日時、場所、自分の出欠、回答状況 (○ n / △ n / × n / 未回答 n)、締切。<br>- 既定は「今後」の日程を開始日時の昇順。「過去」「期間指定 (月)」に切り替えられる (過去は新しい順)。<br>- 50 件ずつ (ページング)。 |
-| **操作** | 行をクリック → 日程詳細。幹事には「日程を作る」を表示する。 |
-| **使う API** | GET /teams/{id}/events?from=&to=&order=&limit=&offset= |
+| **操作** | 行をクリック → 日程詳細。幹事には「日程を作る」を表示する。<br>今日以降で締切前の日程は、○ △ × を押すとその場で回答できる。昨日以前の日程にはボタンを出さない。<br>選んだ表示 (今後 / 過去 / 月) は URL に残し、詳細から戻っても保つ。 |
+| **使う API** | GET /teams/{id}/events?period=&from=&to=&order=&limit=&offset= |
 
 ### 6.4.8 日程詳細
 
@@ -498,7 +499,7 @@ flowchart TD
 | **権限** | メンバー (操作は幹事) |
 | **概要** | チームのメンバー一覧。幹事は役割変更と退会処理ができる。 |
 | **表示** | - 名前、役割、参加日。幹事にだけメールアドレスも表示する。<br>- 幹事には「退会済みも表示」のスイッチを表示する (include_left=true)。退会済みは薄く表示し、退会日を付ける。 |
-| **幹事の操作** | - 役割変更 (昇格 / 降格)。最後の幹事の降格は押せない (理由を表示)。<br>- 退会処理。確認ダイアログ:「◯◯ さんを退会させますか? 過去の出欠などの履歴は残ります」。最後の幹事は押せない。 |
+| **幹事の操作** | - 役割変更 (昇格 / 降格)。確認ダイアログを表示する。最後の幹事の降格は押せない (理由を表示)。<br>- 退会処理。確認ダイアログ:「◯◯ さんを退会させますか? 過去の出欠などの履歴は残ります」。最後の幹事は押せない。 |
 | **全員の操作** | 自分の行に「このチームを脱退する」を表示する。確認後 DELETE → /teams へ移動する。最後の幹事は押せない (理由を表示)。 |
 | **使う API** | GET /teams/{id}/members、PATCH / DELETE /teams/{id}/members/{uid} |
 
@@ -1747,7 +1748,7 @@ Models --> PostgreSQL
 | **権限** | メンバー (include_left は幹事のみ) |
 | **パラメータ** | include_left (bool、既定 false): true で退会済みも含める。 |
 | **成功時** | 200<br>{"items": [{"user_id": 1, "name": "田中", "email": "tanaka@example.com", "role": "admin", "joined_at": "...", "left_at": null}]} |
-| **処理・規則** | - 既定は在籍中のみ。役割 (幹事が先)、参加日の順。<br>- **email は幹事にだけ返す** (選手には null)。<br>- 選手が include_left=true を指定したら 403。 |
+| **処理・規則** | - 既定は在籍中のみ。役割 (幹事が先)、参加日の順。退会済みを含める場合は、在籍中を先に並べる。<br>- **email は幹事にだけ返す** (選手には null)。<br>- 選手が include_left=true を指定したら 403。 |
 | **エラー** | 401 UNAUTHENTICATED (未ログイン)<br>404 NOT_FOUND (チーム非所属・退会済み、または対象が存在しない)<br>403 FORBIDDEN (選手が include_left を指定) |
 
 ### PATCH /teams/{team_id}/members/{user_id}　役割変更
@@ -1803,8 +1804,8 @@ Models --> PostgreSQL
 | | |
 |---|---|
 | **権限** | ログイン |
-| **成功時** | 200 {"team_name": "FC サンプル", "already_member": false, "expires_at": "..."} |
-| **処理・規則** | already_member は、そのチームの在籍メンバーかどうか。 |
+| **成功時** | 200 {"team_id": null, "team_name": "FC サンプル", "already_member": false, "expires_at": "..."} |
+| **処理・規則** | already_member は、そのチームの在籍メンバーかどうか。team_id は在籍メンバーにだけ返す (それ以外は null)。 |
 | **エラー** | 401 UNAUTHENTICATED<br>404 NOT_FOUND (トークンが存在しない)<br>410 INVITATION_EXPIRED (期限切れ)<br>410 INVITATION_REVOKED (無効化済み) |
 
 ### POST /invitations/{token}/accept　招待を受けて参加
@@ -1836,8 +1837,8 @@ Models --> PostgreSQL
 | | |
 |---|---|
 | **権限** | メンバー |
-| **パラメータ** | from / to (日時または日付。from 以上 to 未満)、order (asc 既定 / desc)、limit、offset。from を省略すると「今日の 0 時 (JST) 以降」。 |
-| **成功時** | 200 {"items": [...], "total": 12}。各要素は EventOut に次を加えたもの:<br>"my_status": "attending" / "undecided" / "not_attending" / null、"is_deadline_passed": false、"counts": {"attending": 8, "undecided": 2, "not_attending": 1, "unanswered": 7} |
+| **パラメータ** | period (upcoming 既定 / past)、from / to (日付、またはタイムゾーン付きの日時。from 以上 to 未満)、order、limit、offset。<br>from を省略すると「今日の 0 時 (JST) 以降」。period=past は「今日の 0 時 (JST) より前」で、from の既定はなし。<br>order の既定は asc (period=past のときは desc)。 |
+| **成功時** | 200 {"items": [...], "total": 12}。各要素は EventOut に次を加えたもの:<br>"my_status": "attending" / "undecided" / "not_attending" / null、"my_comment": 自分のコメント / null、"is_past": 昨日以前 (JST) の日程か、"is_deadline_passed": false、"is_deadline_soon": 締切まで 48 時間以内か、"counts": {"attending": 8, "undecided": 2, "not_attending": 1, "unanswered": 7} |
 | **処理・規則** | counts と my_status は、日程ごとに繰り返しクエリを投げず (N+1 を避け)、GROUP BY で一括集計する。unanswered は「在籍メンバー数 − 回答済み (在籍メンバーの分)」。 |
 | **エラー** | 401 UNAUTHENTICATED (未ログイン)<br>404 NOT_FOUND (チーム非所属・退会済み、または対象が存在しない)<br>422 VALIDATION_ERROR (日付の形式が不正) |
 
@@ -1856,7 +1857,7 @@ Models --> PostgreSQL
 | | |
 |---|---|
 | **権限** | メンバー |
-| **成功時** | 200 EventOut に次を加えたもの:<br>"my_attendance": {"status": "attending", "comment": null} または null、<br>"can_answer": true (自分が今回答できるか。締切前、または幹事)、<br>"summary": {"attending": 8, "undecided": 2, "not_attending": 1, "unanswered": 7}、<br>"attendances": [{"user_id": 2, "name": "佐藤", "status": "attending", "comment": "遅れます", "updated_by": {"user_id": 2, "name": "佐藤"}, "updated_at": "...", "is_former_member": false}]、<br>"unanswered": [{"user_id": 3, "name": "鈴木"}] |
+| **成功時** | 200 EventOut に次を加えたもの:<br>"my_attendance": {"status": "attending", "comment": null} または null、<br>"can_answer": true (自分が今回答できるか。締切前、または幹事)、"is_deadline_passed": false、<br>"summary": {"attending": 8, "undecided": 2, "not_attending": 1, "unanswered": 7}、<br>"attendances": [{"user_id": 2, "name": "佐藤", "status": "attending", "comment": "遅れます", "updated_by": {"user_id": 2, "name": "佐藤"}, "updated_at": "...", "is_former_member": false}]、<br>"unanswered": [{"user_id": 3, "name": "鈴木"}] |
 | **エラー** | 401 UNAUTHENTICATED (未ログイン)<br>404 NOT_FOUND (チーム非所属・退会済み、または対象が存在しない) |
 
 ### PATCH /teams/{team_id}/events/{event_id}　日程更新
@@ -2486,6 +2487,7 @@ Note over DB: 過去の出欠・成績・会費の履歴はそのまま残る
 2. トランザクションを開始し、そのチームの**在籍幹事の行を `SELECT ... FOR UPDATE` でロック**する (10.1.5 節)。
 3. 対象 (team_id, user_id) の在籍行を取得する。なければ 404。
 4. 対象が幹事で、在籍幹事がちょうど 1 人なら、ロールバックして 409 LAST_ADMIN。
+   - 続けて、他人を操作する場合は「呼び出した人が、ロックした在籍幹事に含まれること」を確かめる。ロックを待つ間に退会させられていれば 404、降格されていれば 403 (役割変更も同じ)。
 5. left_at に現在時刻を設定する (role はそのまま)。
 6. そのチームの**開始前の日程** (events.starts_at > 現在) に対する、対象ユーザーの出欠 (attendances) を削除する。
 7. コミットして 204 を返す。
@@ -2704,6 +2706,7 @@ A-->>B: 200 {status, comment, updated_by, updated_at}
 - 締切が未設定の日程は、いつでも回答できる [現仕様どおり。開始後の扱いは第 13 章]。
 - 代理入力・締切後の変更では、updated_by に幹事の ID を入れる。画面には「幹事が入力」と表示する。
 - 同じ人が同じ日程に回答しても行は増えない (UNIQUE (event_id, user_id) と UPSERT)。
+- 回答の処理中は、対象の team_members の行を共有ロック (FOR SHARE) する。同時に退会処理が走って、退会者のこれからの出欠だけが残ることを防ぐ。
 - 未回答に戻す操作はない (回答は ○ △ × のどれかに変更する)。
 
 ### 10.3.2 集計の定義
@@ -2906,7 +2909,8 @@ WHERE e.team_id = :team_id AND e.starts_at >= :from AND e.starts_at < :to;
 | チーム | name | 1〜50 文字 |
 | 日程 | type / title | match practice other / 1〜100 文字 |
 | 日程 | starts_at / ends_at / attendance_deadline | ends_at は starts_at より後。attendance_deadline は starts_at 以前。 |
-| 日程 | location / note | 200 文字以内 / 2000 文字以内 |
+| 日程 | location / note | 200 文字以内 / 2000 文字以内。空白だけの場合は未入力 (null) |
+| 日程 | 日時の形式 | タイムゾーン必須。2000〜2100 年 |
 | 出欠 | status / comment | attending undecided not_attending / 200 文字以内 |
 | 請求 (2) | title / amount_per_member / note | 1〜100 文字 / 1〜1,000,000 の整数 / 500 文字以内 |
 | 請求 (2) | paid_on | 未来の日付は不可 |
@@ -3078,3 +3082,25 @@ pytest と FastAPI の TestClient、テスト専用の DB (トランザクショ
 | 収支のカテゴリ | fee / court / equipment / other | 会費 / コート代 / 備品 / その他 | ledger_entries.category |
 | 試合の結果 (計算) | win / draw / lose | 勝 / 分 / 負 | (API で計算して返す) |
 | ピッチの種類 | soccer / futsal | サッカー / フットサル | formation_boards.pitch_type |
+
+# 付録 C. 変更履歴
+
+実装中に仕様を変更・補完した点です (2026-12-09、Step 3〜6 の実装時)。上の各章は変更後の内容に直してあります。
+
+| **Step / 項目** | **元の仕様** | **変更後の仕様** | **変更理由** |
+|---|---|---|---|
+| 3〜6 / 6.1 見た目 | 配色やレイアウトの細部は定めていない | アクセントは緑 1 色、ダークモード対応、PC は左メニュー・スマホは上部メニュー | 全画面の見た目をそろえ、日常的に使いやすくするため |
+| 3 / 6.4.10 役割変更 | 確認なしで変更 | 確認ダイアログを表示 | 押し間違いで管理の権限が変わるのを防ぐため |
+| 3 / 8.3 メンバー一覧の並び | 役割、参加日の順 | 退会済みを含める場合は在籍中を先にする | 退会者が在籍者の間に混ざると探しにくいため |
+| 3 / 10.1 退会・役割変更の手順 | ロック後に呼び出した人を再確認しない | 他人を操作する場合は、呼び出した人がまだ幹事かを再確認 | 同時操作で、退会させられた人の操作が通るのを防ぐため |
+| 4 / 6.4.3 チーム選択の見出し | チーム選択 | チーム一覧 | ヘッダのリンク名と同じにして迷わないようにするため |
+| 4 / 6.4.5 招待参加画面 | ログイン中のアカウントは表示しない | 名前とメールを表示し、「別のアカウントを使う」を追加 | 家族の端末などで、違うアカウントのまま参加するのを防ぐため |
+| 4 / 8.4 GET /invitations/{token} | team_name、already_member、expires_at | 在籍メンバーには team_id も返す | 6.4.5 の「チームホームへ」ボタンに必要なため |
+| 5 / 8.5 日程一覧のパラメータ | from / to / order / limit / offset | period=past を追加 | 「過去」の表示で、ブラウザの時計を使わずに今日を判定するため |
+| 5 / 8.5・11.2 日時の検証 | 範囲の定めなし | タイムゾーン必須、2000〜2100 年 | 打ち間違いと、扱えない値でのサーバーエラーを防ぐため |
+| 5 / 8.5 日程一覧の応答 | my_status、is_deadline_passed、counts | my_comment、is_past、is_deadline_soon を追加 | 一覧から回答してもコメントを残し、表示の判定をサーバーの時計にそろえるため |
+| 6 / 6.4.6・6.4.7 出欠の回答場所 | 日程詳細で回答する | ホームと日程一覧からも 1 回の操作で回答できる | 最もよく使う操作を、少ない手順で済ませるため |
+| 6 / 6.4.6 直近の日程 | 開始日時が現在以降 | 今日の 0 時以降 | 当日は開始後でも、場所や出欠を確認したいため |
+| 6 / 6.4.6 締切間近 | 定義なし | 締切まで 48 時間以内 | 画面に表示する基準が必要なため |
+| 6 / 10.3 出欠の同時実行 | 定めなし | 回答中は対象の所属の行を共有ロック | 退会処理と重なって、退会者の出欠が残るのを防ぐため |
+

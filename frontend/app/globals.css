@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
+/* 配色はここだけで決める。アクセントは緑の 1 色。端末のダークモードにも対応する */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --background: #f6f7f6;
+  --surface: #ffffff;
+  --foreground: #1f2421;
+  --muted: #626b66;
+  --line: #dde1de;
+  --accent: #17694a;
+  --accent-hover: #125439;
+  --accent-soft: #e8f2ed;
+  --on-accent: #ffffff;
+  --danger: #b3261e;
+  --danger-soft: #fbeceb;
+  --warning: #8a5a00;
+  --warning-soft: #fdf3dc;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #121413;
+    --surface: #1b1e1c;
+    --foreground: #e6e9e7;
+    --muted: #9ca59f;
+    --line: #333835;
+    --accent: #5cc095;
+    --accent-hover: #75cfa8;
+    --accent-soft: #1f332a;
+    --on-accent: #0d1f17;
+    --danger: #f2877f;
+    --danger-soft: #3a211f;
+    --warning: #e3b55c;
+    --warning-soft: #352c17;
   }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+}
+
+:root {
+  color-scheme: light dark;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
 }

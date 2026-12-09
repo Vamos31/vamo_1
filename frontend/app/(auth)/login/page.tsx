@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type SubmitEvent } from "react";
 
-import { TextField } from "@/components/auth/TextField";
+import { TextField } from "@/components/ui/fields";
+import { Notice } from "@/components/ui/parts";
+import { button, CARD, TEXT_LINK } from "@/components/ui/styles";
 import { afterLoginPath } from "@/lib/after-login";
 import { ApiError, apiFetch } from "@/lib/api/client";
 
-function SignupForm() {
+function LoginForm() {
   const router = useRouter();
   const next = useSearchParams().get("next");
 
@@ -22,7 +24,7 @@ function SignupForm() {
   useEffect(() => {
     apiFetch("/me")
       .then(() => router.replace("/teams"))
-      .catch(() => {}); // 未ログイン (401) なら、そのまま登録画面を表示する
+      .catch(() => {}); // 未ログイン (401) なら、そのままログイン画面を表示する
   }, [router]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -39,22 +41,20 @@ function SignupForm() {
     }
   }
 
-  const SignupHref = next ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
+  const signupHref = next ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
 
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <h1 className="mb-6 text-center text-2xl font-bold">ログイン</h1>
+      <div className={`${CARD} w-full max-w-sm p-6`}>
+        <p className="mb-1 text-center text-sm text-muted">チーム運営管理</p>
+        <h1 className="mb-6 text-center text-xl font-bold">ログイン</h1>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {formError && (
-            <p role="alert" className="rounded-md border border-red-600 px-3 py-2 text-sm text-red-600">
-              {formError}
-            </p>
-          )}
+          {formError && <Notice tone="error">{formError}</Notice>}
 
           <TextField
             label="メールアドレス"
+            hideRequiredMark
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -64,6 +64,7 @@ function SignupForm() {
           />
           <TextField
             label="パスワード"
+            hideRequiredMark
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -75,14 +76,14 @@ function SignupForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 rounded-md bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+            className={`mt-2 ${button()}`}
           >
             {submitting ? "ログイン中..." : "ログインする"}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm">
-          <Link href={SignupHref} className="text-emerald-600 underline">
+          <Link href={signupHref} className={TEXT_LINK}>
             新規登録はこちら
           </Link>
         </p>
@@ -91,11 +92,11 @@ function SignupForm() {
   );
 }
 
-export default function SignupPage() {
+export default function LoginPage() {
   // useSearchParams を使う部品は Suspense で囲む (Next.js の決まり)
   return (
     <Suspense>
-      <SignupForm />
+      <LoginForm />
     </Suspense>
   );
 }

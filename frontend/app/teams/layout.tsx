@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { AppHeader } from "@/components/layout/AppHeader";
 import { LoadError, Loading } from "@/components/LoadState";
-import { ApiError, apiFetch } from "@/lib/api/client";
+import { ApiError, apiFetch, errorMessage } from "@/lib/api/client";
 import { listTeams, type TeamListItem } from "@/lib/api/teams";
 import { SessionContext, type User } from "@/lib/contexts";
 
@@ -34,7 +34,7 @@ export default function TeamsLayout({ children }: { children: ReactNode }) {
         if (e instanceof ApiError && e.status === 401) {
           router.replace(`/login?next=${encodeURIComponent(pathname)}`);
         } else {
-          setError(e instanceof ApiError ? e.message : "エラーが発生しました");
+          setError(errorMessage(e));
         }
       });
 
@@ -48,9 +48,17 @@ export default function TeamsLayout({ children }: { children: ReactNode }) {
     // 一度読み込めたら、取り直しに失敗しても画面は残す (入力中の内容を消さない)
     content = <SessionContext value={session}>{children}</SessionContext>;
   } else if (error) {
-    content = <LoadError message={error} onRetry={() => setRetryCount((n) => n + 1)} />;
+    content = (
+      <div className="mx-auto w-full max-w-2xl px-4 py-8">
+        <LoadError message={error} onRetry={() => setRetryCount((n) => n + 1)} />
+      </div>
+    );
   } else {
-    content = <Loading />;
+    content = (
+      <div className="mx-auto w-full max-w-2xl px-4 py-8">
+        <Loading />
+      </div>
+    );
   }
 
   return (

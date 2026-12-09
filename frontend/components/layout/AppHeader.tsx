@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { ApiError, apiFetch } from "@/lib/api/client";
+import { button, TEXT_LINK } from "@/components/ui/styles";
+import { apiFetch, errorMessage } from "@/lib/api/client";
 import type { TeamListItem } from "@/lib/api/teams";
 import type { User } from "@/lib/contexts";
 
@@ -29,17 +30,19 @@ export function AppHeader({ user, teams }: Props) {
 
     try {
       await apiFetch("/auth/logout", { method: "POST" });
-      router.replace("/login");
+      // 画面を読み込み直す。通信中の処理が「未ログイン」を受けて ?next= 付きで移動するのを防ぎ、
+      // 前の人の画面の内容も残さない
+      window.location.replace("/login");
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "エラーが発生しました");
+      setError(errorMessage(e));
       setLoggingOut(false);
     }
   }
 
   return (
-    <header className="border-b border-gray-500/30">
+    <header className="border-b border-line bg-surface">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <Link href="/teams" className="font-bold text-emerald-600">
+        <Link href="/teams" className="font-bold text-accent">
           チーム運営管理
         </Link>
 
@@ -48,7 +51,7 @@ export function AppHeader({ user, teams }: Props) {
             aria-label="チームを切り替える"
             value={current.id}
             onChange={(e) => router.push(`/teams/${e.target.value}`)}
-            className="max-w-48 truncate rounded-md border border-gray-400 bg-background px-2 py-1 text-sm"
+            className="max-w-48 truncate rounded-md border border-line bg-surface px-2 py-1 text-sm"
           >
             {teams.map((team) => (
               <option key={team.id} value={team.id}>
@@ -62,7 +65,7 @@ export function AppHeader({ user, teams }: Props) {
 
         {/* チーム内の画面から、一覧 (チームの作成もここから) へ戻る入口 */}
         {teamId && (
-          <Link href="/teams" className="text-sm text-emerald-600 underline">
+          <Link href="/teams" className={TEXT_LINK}>
             チーム一覧
           </Link>
         )}
@@ -75,7 +78,7 @@ export function AppHeader({ user, teams }: Props) {
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="rounded-md border border-gray-400 px-3 py-1 hover:bg-gray-500/10 disabled:opacity-50"
+                className={button("secondary", "sm")}
               >
                 {loggingOut ? "ログアウト中..." : "ログアウト"}
               </button>
@@ -85,7 +88,7 @@ export function AppHeader({ user, teams }: Props) {
       </div>
 
       {error && (
-        <p role="alert" className="px-4 pb-2 text-right text-sm text-red-600">
+        <p role="alert" className="px-4 pb-2 text-right text-sm text-danger">
           {error}
         </p>
       )}

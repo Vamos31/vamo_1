@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
-import { TextField } from "@/components/auth/TextField";
+import { TextField } from "@/components/ui/fields";
+import { Notice } from "@/components/ui/parts";
+import { button, CARD, TEXT_LINK } from "@/components/ui/styles";
 import { ApiError } from "@/lib/api/client";
 import { createTeam } from "@/lib/api/teams";
 
@@ -45,15 +47,12 @@ export default function NewTeamPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <h1 className="mb-6 text-center text-2xl font-bold">チームを作る</h1>
+      <div className={`${CARD} w-full max-w-sm p-6`}>
+        <p className="mb-1 text-center text-sm text-muted">チーム運営管理</p>
+        <h1 className="mb-6 text-center text-xl font-bold">チームを作る</h1>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {formError && (
-            <p role="alert" className="rounded-md border border-red-600 px-3 py-2 text-sm text-red-600">
-              {formError}
-            </p>
-          )}
+          {formError && <Notice tone="error">{formError}</Notice>}
 
           <TextField
             label="チーム名"
@@ -70,14 +69,14 @@ export default function NewTeamPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 rounded-md bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+            className={`mt-2 ${button()}`}
           >
             {submitting ? "作成中..." : "作成する"}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm">
-          <Link href="/teams" className="text-emerald-600 underline">
+          <Link href="/teams" className={TEXT_LINK}>
             チーム選択に戻る
           </Link>
         </p>

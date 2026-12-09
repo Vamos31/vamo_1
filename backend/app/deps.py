@@ -7,7 +7,7 @@ from app.db import get_db
 from app.errors import AppError
 from app.models.team import TeamMember
 from app.models.user import User
-from app.services import auth_service
+from app.services import auth_service, member_service
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
@@ -38,8 +38,8 @@ def get_team_context(
     db: Session = Depends(get_db),
 ) -> TeamContext:
     """チームの一員であることを確認する。違えば 404。"""
-    membership = db.get(TeamMember, {"user_id": user.id, "team_id": team_id})
-    if membership is None or membership.left_at is not None:
+    membership = member_service.active_membership(db, team_id, user.id)
+    if membership is None:
         # 403 ではなく 404。部外者にチームの存在を知らせない
         raise AppError(404, "NOT_FOUND", "見つかりません")
     return TeamContext(user=user, membership=membership)

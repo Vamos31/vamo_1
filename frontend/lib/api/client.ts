@@ -32,6 +32,11 @@ export class ApiError extends Error {
   }
 }
 
+// 画面に出すエラー文
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : "エラーが発生しました";
+}
+
 type Options = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;

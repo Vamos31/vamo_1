@@ -3,10 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.core.config import settings
+from app.core.logging import setup_logging
 from app.db import engine
 from app.errors import error_response, register_exception_handlers
 from app.routers import attendances, auth, events, invitations, members, teams
 
+setup_logging()
 app = FastAPI()
 register_exception_handlers(app)
 

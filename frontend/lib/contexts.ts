@@ -14,7 +14,8 @@ export type User = {
 export const SessionContext = createContext<{ user: User; teams: TeamListItem[] } | null>(null);
 
 // 開いているチーム (app/teams/[teamId]/layout.tsx が用意する)
-export const TeamContext = createContext<TeamDetail | null>(null);
+// reload は、自分の役割を変えたときなどにチームの情報を取り直す
+export const TeamContext = createContext<{ team: TeamDetail; reload: () => void } | null>(null);
 
 export function useSession() {
   const value = useContext(SessionContext);
@@ -22,8 +23,16 @@ export function useSession() {
   return value;
 }
 
-export function useTeam() {
+function useTeamContext() {
   const value = useContext(TeamContext);
   if (!value) throw new Error("useTeam は /teams/[teamId] 配下の画面で使ってください");
   return value;
+}
+
+export function useTeam() {
+  return useTeamContext().team;
+}
+
+export function useReloadTeam() {
+  return useTeamContext().reload;
 }
