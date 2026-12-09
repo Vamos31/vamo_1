@@ -9,6 +9,7 @@ import { useCallback, useState, type ReactNode, type SubmitEvent } from "react";
 import { AttendanceButtons } from "@/components/events/AttendanceButtons";
 import { TypeBadge, WarningBadge } from "@/components/events/badges";
 import { LoadError, Loading } from "@/components/LoadState";
+import { MatchResultSection } from "@/components/matches/MatchResultSection";
 import { TextField } from "@/components/ui/fields";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Notice, PageHeader } from "@/components/ui/parts";
@@ -176,6 +177,13 @@ function Detail({ event, reload }: { event: EventDetail; reload: () => void }) {
 
       <dl className={`${CARD} mb-4 divide-y divide-line`}>
         <Info label="日時">{formatPeriod(event.starts_at, event.ends_at)}</Info>
+        {event.competition && (
+          <Info label="大会">
+            <Link href={`/teams/${team.id}/competitions/${event.competition.id}`} className={TEXT_LINK}>
+              {event.competition.name}
+            </Link>
+          </Info>
+        )}
         <Info label="場所">{event.location ?? <span className="text-muted">未定</span>}</Info>
         <Info label="回答の締切">
           {event.attendance_deadline ? (
@@ -193,6 +201,8 @@ function Detail({ event, reload }: { event: EventDetail; reload: () => void }) {
           </Info>
         )}
       </dl>
+
+      {event.type === "match" && <MatchResultSection event={event} reload={reload} />}
 
       {done && <Notice>{done}</Notice>}
 
@@ -287,18 +297,31 @@ function Detail({ event, reload }: { event: EventDetail; reload: () => void }) {
         </Dialog>
       )}
 
-      {deleting && (
-        <ConfirmDialog
-          title="この日程を削除しますか?"
-          message={`「${event.title}」を削除します。出欠の回答も一緒に消え、元に戻せません。`}
-          confirmLabel="削除する"
-          onClose={() => setDeleting(false)}
-          onConfirm={async () => {
-            await deleteEvent(team.id, event.id);
-            router.replace(listHref);
-          }}
-        />
-      )}
+      {deleting &&
+        (event.match ? (
+          // 結果がある日程は削除できない。押したあとで断るより、先に手順を伝える
+          <Dialog title="先に試合結果を削除してください" onClose={() => setDeleting(false)}>
+            <p className="mb-4 text-sm leading-relaxed">
+              試合結果が登録されている日程は、削除できません。「試合の結果」欄の「結果を削除」で結果を消してから、日程を削除してください。
+            </p>
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setDeleting(false)} className={button("secondary")}>
+                閉じる
+              </button>
+            </div>
+          </Dialog>
+        ) : (
+          <ConfirmDialog
+            title="この日程を削除しますか?"
+            message={`「${event.title}」を削除します。出欠の回答も一緒に消え、元に戻せません。`}
+            confirmLabel="削除する"
+            onClose={() => setDeleting(false)}
+            onConfirm={async () => {
+              await deleteEvent(team.id, event.id);
+              router.replace(listHref);
+            }}
+          />
+        ))}
     </>
   );
 }

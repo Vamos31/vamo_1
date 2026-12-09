@@ -66,6 +66,28 @@ def test_create_team_strips_name(client):
     assert create_team(client, "  FC テスト  ").json()["name"] == "FC テスト"
 
 
+def test_create_team_rejects_when_limit_reached(client):
+    signup(client)
+    for i in range(10):
+        assert create_team(client, f"FC {i}").status_code == 201
+
+    res = create_team(client, "FC 11個目")
+
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "TEAM_LIMIT_REACHED"
+
+
+def test_left_team_does_not_count_toward_limit(client, db):
+    signup(client)
+    for i in range(10):
+        create_team(client, f"FC {i}")
+    member = db.scalars(select(TeamMember)).first()
+    member.left_at = datetime.now(timezone.utc)
+    db.commit()
+
+    assert create_team(client, "FC 空いた枠").status_code == 201
+
+
 @pytest.mark.parametrize("name", ["", "   ", "あ" * 51, 123])
 def test_create_team_rejects_invalid_name(client, db, name):
     signup(client)

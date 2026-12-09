@@ -46,3 +46,14 @@ export function toInputValue(iso: string | null): string {
 export function fromInputValue(value: string): string | null {
   return value ? new Date(`${value}:00+09:00`).toISOString() : null;
 }
+
+// 日付だけの値 (2026-04-01) を 2026/04/01 の形にする。時刻を持たないので、時差の影響を受けない
+export function formatDay(day: string): string {
+  return day.replaceAll("-", "/");
+}
+
+// 2026/04/01〜2026/06/30。片方だけのときは 2026/04/01〜 や 〜2026/06/30。どちらもなければ null
+export function formatDayRange(start: string | null, end: string | null): string | null {
+  if (!start && !end) return null;
+  return `${start ? formatDay(start) : ""}〜${end ? formatDay(end) : ""}`;
+}

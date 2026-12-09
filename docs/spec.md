@@ -301,6 +301,7 @@ API は、次の順序で検査します。どの段階で落ちたかによっ�
 | F-204 | 収支帳簿 (一覧・追加・修正・集計) | 幹事 | /teams/{id}/ledger | GET/POST/PATCH/DELETE .../ledger-entries |
 | F-205 | 試合結果の登録・編集・削除 | 幹事 (閲覧は全員) | 日程詳細, result/edit | GET/PUT/DELETE .../events/{eid}/match |
 | F-206 | 成績 (チーム戦績・得点ランキング・出場回数) | メンバー | /teams/{id}/stats | GET .../stats/team, .../stats/players |
+| F-207 | 大会・リーグ戦 (作成・編集・削除、試合のまとめ、大会ごとの成績) | 幹事 (閲覧は全員) | /teams/{id}/competitions | GET/POST/PATCH/DELETE .../competitions |
 
 ## 5.3 フェーズ 3
 
@@ -319,7 +320,7 @@ API は、次の順序で検査します。どの段階で落ちたかによっ�
 | **項目** | **内容** |
 |---|---|
 | **共通レイアウト** | ヘッダ: アプリ名、チーム名 (複数所属ならチーム切替)、チーム一覧へのリンク (チーム内の画面。所属が 1 つでも別のチームを作れるようにする)、ユーザー名、ログアウト。<br>チーム内はサイドナビを表示する。 |
-| **ナビ項目** | ホーム / 日程 / メンバー ... 全員<br>[2] 自分の会費 / 成績 ... 全員、会費請求 / 収支帳簿 ... 幹事<br>[3] お知らせ ... 全員、助っ人 ... 幹事<br>幹事専用の項目 (招待リンクなど) は選手には表示しない。ただし表示の有無はあくまで利便性で、実際の保護は API 側の権限チェックで行う。 |
+| **ナビ項目** | ホーム / 日程 / メンバー ... 全員<br>[2] 自分の会費 / 大会 / 成績 ... 全員、会費請求 / 収支帳簿 ... 幹事<br>[3] お知らせ ... 全員、助っ人 ... 幹事<br>幹事専用の項目 (招待リンクなど) は選手には表示しない。ただし表示の有無はあくまで利便性で、実際の保護は API 側の権限チェックで行う。 |
 | **日時の表示** | 2026/11/21(土) 09:00 の形式、日本時間 (JST) 固定。入力も JST で受け付け、送信時に UTC に変換する。 |
 | **金額の表示** | 1,000 円 のように 3 桁区切り。内部は整数 (円)。 |
 | **未ログイン** | ログインが必要な画面を開くと /login?next=<元のパス> へ移動し、ログイン後に元の画面へ戻す。next はこのアプリ内のパス (/ で始まる) だけを受け付ける。 |
@@ -525,6 +526,9 @@ flowchart TD
 | 収支帳簿 | /teams/{id}/ledger | 収入・支出の一覧、追加、集計 | 幹事 |
 | 試合結果の登録・編集 | /teams/{id}/events/{eid}/result/edit | 試合結果、出場者、得点者 | 幹事 (閲覧は日程詳細で全員) |
 | 成績 | /teams/{id}/stats | チーム戦績、得点ランキング、出場回数 | メンバー |
+| 大会一覧 | /teams/{id}/competitions | 大会ごとの試合数と戦績 | メンバー (作成は幹事) |
+| 大会の作成・編集 | /teams/{id}/competitions/new, /{cid}/edit | 名前、期間、メモ | 幹事 |
+| 大会の詳細 | /teams/{id}/competitions/{cid} | 大会の戦績、選手別成績、試合の一覧 | メンバー |
 
 ### 6.5.1 自分の会費
 
@@ -603,6 +607,20 @@ flowchart TD
 | **概要** | チームの戦績と、選手の得点・出場回数を見る。 |
 | **表示** | - 絞り込み: 年 (既定は今年、「すべて」も選べる)。<br>- チーム戦績: 試合数、勝・分・負、総得点、総失点。<br>- 選手別の表: 順位 (得点順、同数は同順位)、名前、得点、アシスト、出場回数。出場回数でも並べ替えられる。<br>- 退会済みの選手には「退会済み」バッジを付けて表示する。 |
 | **使う API** | GET /teams/{id}/stats/team?year=、GET /teams/{id}/stats/players?year= |
+
+### 6.5.8 大会
+
+| | |
+|---|---|
+| **パス** | /teams/{id}/competitions、/new、/{cid}、/{cid}/edit |
+| **権限** | 閲覧はメンバー、作成・編集・削除は幹事 |
+| **概要** | リーグ戦や大会ごとに、試合の日程と成績をまとめて見る。大会に入れられるのは、種別が「試合」の日程だけ。 |
+| **一覧** | 新しい大会から順に、名前、期間、試合の日程数、戦績 (勝・分・負、得点・失点)。 |
+| **詳細** | 名前、期間、メモ。この大会の戦績と選手別成績 (結果が登録された試合だけを集計)。試合の一覧 (日付の古い順)。幹事には「試合を追加」(種別と大会を選んだ日程作成画面へ)・編集・削除。 |
+| **入力** | - 名前: 必須、1〜50 文字、チーム内で重複不可<br>- 開始日 / 終了日: 任意 (期間は目安)。終了日は開始日以降<br>- メモ: 任意、500 文字以内 |
+| **削除** | 確認後、大会だけを削除する。入っていた日程と結果は消えず「大会なし」に戻る。 |
+| **日程との関係** | 日程の作成・編集画面で、種別が「試合」のときだけ「大会」を選べる。日程の一覧は大会で絞り込める。成績画面も大会で絞り込める (大会を選ぶと、年の既定は「すべて」)。 |
+| **使う API** | GET/POST /teams/{id}/competitions、GET/PATCH/DELETE .../competitions/{cid}、GET /events?competition_id=、GET /stats/*?competition_id= |
 
 ## 6.6 フェーズ 3 の画面
 
@@ -697,6 +715,7 @@ flowchart LR
 | 日程詳細 (試合) | 結果欄 (閲覧・幹事は登録 / 編集)。 | 2 |
 | 日程詳細 (試合) | フォーメーションボードへのリンク。 | 3 |
 | 日程詳細 | 助っ人の追加と出欠入力 (幹事)、参加者一覧への助っ人表示、○ の合計。 | 3 |
+| 日程詳細・一覧 | 大会に入っている日程には、大会名 (詳細では大会へのリンク) を表示。 | 2 |
 | 日程編集 | 結果が登録済みの日程は、種別を「試合」から変更できない。日程削除も結果を先に削除する必要がある。 | 2 |
 | メンバー一覧 | 退会処理の確認文に「未払いの請求は残ります」を追加 (未払いがある場合のみ)。 | 2 |
 
@@ -716,6 +735,7 @@ flowchart LR
 | fee_charges | 会費などの請求 | 2 |
 | fee_charge_members | 請求ごと・メンバーごとの支払い状況 | 2 |
 | ledger_entries | 収支の 1 行 (帳簿) | 2 |
+| competitions | 大会・リーグ戦 (試合の日程をまとめる) | 2 |
 | matches | 試合結果 (日程と 1 対 1) | 2 |
 | match_participants | 実際に出場した人 | 2 |
 | match_goals | 得点者とアシスト者 | 2 |
@@ -1251,6 +1271,22 @@ erDiagram
 
 インデックス: (team_id, occurred_on)。
 
+### competitions
+
+大会・リーグ戦。試合の日程をまとめる単位。
+
+| **カラム** | **型** | **NULL** | **備考** |
+|---|---|---|---|
+| id | bigint PK | 不可 | |
+| team_id | bigint FK → teams | 不可 | UNIQUE (team_id, name)。 |
+| name | text | 不可 | 1〜50 文字。チーム内で重複不可。 |
+| starts_on / ends_on | date | 可 | 期間 (目安)。CHECK: どちらかが NULL、または ends_on >= starts_on。 |
+| note | text | 可 | 500 文字以内。 |
+| created_by | bigint FK → users | 不可 | |
+| created_at / updated_at | timestamptz | 不可 | |
+
+events に **competition_id** (bigint FK → competitions、NULL 可、ON DELETE SET NULL、索引あり) を追加する。NULL は「大会なし」。アプリで検査: 値があるのは種別が match の日程だけで、同じチームの大会であること。
+
 ### matches
 
 試合結果。日程 (種別 = 試合) と 1 対 1。
@@ -1501,6 +1537,7 @@ erDiagram
 | attendances.event_id、formation_boards.event_id | CASCADE | 日程を消したら一緒に消えてよい従属データ。 |
 | fee_charge_members.fee_charge_id / match_participants.match_id / match_goals.match_id / formation_positions.board_id | CASCADE | 親を消したら子も不要。 |
 | sessions.user_id | CASCADE | ユーザーが消えたらログイン状態も不要 (ユーザー削除は未実装)。 |
+| events.competition_id | SET NULL | 大会を消しても、日程と結果は残して「大会なし」に戻すため。 |
 | matches.event_id | RESTRICT | 結果を持つ日程を、うっかり消さないため。結果を先に削除させる。 |
 | fee_charges.event_id / ledger_entries.event_id | SET NULL | 日程を消しても請求・帳簿の記録は残す。 |
 | ledger_entries.fee_charge_member_id | RESTRICT | 帳簿の記録が先に消えないようにする。 |
@@ -1519,6 +1556,8 @@ erDiagram
 | fee_charge_members | UNIQUE (fee_charge_id, user_id)、(user_id) | 請求詳細、自分の会費 |
 | ledger_entries | (team_id, occurred_on)、UNIQUE (fee_charge_member_id) | 帳簿の期間絞り込み、入金との 1 対 1 |
 | matches | UNIQUE (event_id) | 日程から結果を引く |
+| events | (competition_id) | 大会ごとの日程・成績 |
+| competitions | UNIQUE (team_id, name) | チーム内の名前の重複を防ぐ |
 | match_participants / match_goals | (user_id) / (scorer_user_id)、(assist_user_id) | 成績の集計 |
 
 ### 7.6.3 DB 制約とアプリでの検査の分担
@@ -1529,6 +1568,7 @@ erDiagram
 | 日時の前後関係、金額 > 0、列挙値 | DB (CHECK) と Pydantic | 入口で 422、最後の砦で DB。 |
 | 最後の幹事は降格・退会できない | アプリ + 行ロック | SELECT ... FOR UPDATE で同時操作を直列化 (10.1 節)。 |
 | 回答者・請求対象・出場者が「在籍メンバー」であること | アプリ | 退会後も行を残すため DB 制約にできない。 |
+| 日程の大会は、同じチームの大会で、type = match のときだけ | アプリ | 日程の作成・更新時に検査 (共有ロック)。 |
 | 日程 type = match のときだけ結果・ボードを持てる | アプリ | 結果登録時に検査。結果がある日程は種別変更不可。 |
 | 得点の記録数 ≤ 自チーム得点、得点者は出場者 | アプリ | PUT .../match で検査。 |
 
@@ -2008,7 +2048,7 @@ Models --> PostgreSQL
 | | |
 |---|---|
 | **権限** | メンバー |
-| **成功時** | 200<br>{"opponent": "FC ライバル", "our_score": 3, "opponent_score": 1, "result": "win", "note": null,<br>"participants": [{"user_id": 1, "name": "田中"}],<br>"goals": [{"scorer": {"user_id": 1, "name": "田中"}, "assist": {"user_id": 2, "name": "佐藤"}, "minute": 23}]} |
+| **成功時** | 200<br>{"opponent": "FC ライバル", "our_score": 3, "opponent_score": 1, "result": "win", "note": null,<br>"participants": [{"user_id": 1, "name": "田中", "is_former_member": false}],<br>"goals": [{"scorer": {"user_id": 1, "name": "田中"}, "assist": {"user_id": 2, "name": "佐藤"}, "minute": 23}], "updated_at": "..."} |
 | **エラー** | 401 UNAUTHENTICATED (未ログイン)<br>404 NOT_FOUND (チーム非所属・退会済み、または対象が存在しない。結果が未登録のときも 404) |
 
 ### PUT /teams/{team_id}/events/{event_id}/match　試合結果の登録・更新 (まとめて置き換え)
@@ -2018,7 +2058,7 @@ Models --> PostgreSQL
 | **権限** | 幹事 |
 | **リクエスト** | {"opponent": "FC ライバル", "our_score": 3, "opponent_score": 1, "note": null, "participant_user_ids": [1, 2, 3, 4, 5], "goals": [{"scorer_user_id": 1, "assist_user_id": 2, "minute": 23}, {"scorer_user_id": 1, "assist_user_id": null, "minute": 58}]} |
 | **成功時** | 200 (取得と同じ形)。新規登録のときも 200。 |
-| **処理・規則** | - 日程の種別が match であること。<br>- 1 つのトランザクションで、matches を作成または更新し、match_participants と match_goals を全件入れ替える。<br>- 出場者は在籍メンバーで、重複なし。<br>- 得点者・アシスト者は出場者に含まれること。得点者 ≠ アシスト者。<br>- **得点の記録数 ≤ our_score**。<br>- スコアが 0 以上の整数。 |
+| **処理・規則** | - 日程の種別が match であること。<br>- 1 つのトランザクションで、matches を作成または更新し、match_participants と match_goals を全件入れ替える。<br>- 出場者は在籍メンバーで、重複なし。ただし、その結果にすでに入っている人は、退会後も残せる (新しく加えられるのは在籍メンバーだけ)。<br>- 日程の行をロックして、同時の登録や、日程の種別変更・削除と順番に処理する。<br>- 得点者・アシスト者は出場者に含まれること。得点者 ≠ アシスト者。<br>- **得点の記録数 ≤ our_score**。<br>- スコアが 0 以上の整数。 |
 | **エラー** | 401 UNAUTHENTICATED (未ログイン)<br>404 NOT_FOUND (チーム非所属・退会済み、または対象が存在しない)<br>403 FORBIDDEN (幹事ではない)<br>422 EVENT_NOT_MATCH (種別が試合ではない)<br>422 VALIDATION_ERROR (整合性のエラーを含む) |
 
 ### DELETE /teams/{team_id}/events/{event_id}/match　試合結果の削除
@@ -2034,7 +2074,7 @@ Models --> PostgreSQL
 | | |
 |---|---|
 | **権限** | メンバー |
-| **パラメータ** | year (省略すると全期間。JST の暦年で、日程の開始日時が基準)。 |
+| **パラメータ** | year (省略すると全期間。JST の暦年で、日程の開始日時が基準)。competition_id (大会で絞り込む。存在しない・別チームの大会は 404)。 |
 | **成功時** | 200 {"played": 20, "wins": 12, "draws": 3, "losses": 5, "goals_for": 41, "goals_against": 25} |
 | **エラー** | 401 UNAUTHENTICATED (未ログイン)<br>404 NOT_FOUND (チーム非所属・退会済み、または対象が存在しない)<br>422 VALIDATION_ERROR |
 
@@ -2043,10 +2083,22 @@ Models --> PostgreSQL
 | | |
 |---|---|
 | **権限** | メンバー |
-| **パラメータ** | year (省略すると全期間)。 |
+| **パラメータ** | year (省略すると全期間)。competition_id (大会で絞り込む。存在しない・別チームの大会は 404)。 |
 | **成功時** | 200 {"items": [{"user_id": 1, "name": "田中", "is_former_member": false, "appearances": 18, "goals": 12, "assists": 4, "goal_rank": 1}]} |
 | **処理・規則** | 得点の多い順 → 出場回数の多い順。同数は同順位 (RANK())。集計の定義と SQL は 10.5 節。 |
 | **エラー** | 401 UNAUTHENTICATED (未ログイン)<br>404 NOT_FOUND (チーム非所属・退会済み、または対象が存在しない)<br>422 VALIDATION_ERROR |
+
+### 大会・リーグ戦
+
+大会の JSON は、{"id", "team_id", "name", "starts_on", "ends_on", "note", "created_at", "updated_at", "event_count", "played", "wins", "draws", "losses", "goals_for", "goals_against"}。event_count は大会に入っている日程の数、played 以降は結果が登録された試合の戦績。
+
+| **API** | **権限** | **内容** | **エラー** |
+|---|---|---|---|
+| GET /teams/{team_id}/competitions | メンバー | 200 {"items": [大会...]}。開始日の新しい順 (開始日なしは後ろ)。戦績は 1 回のクエリでまとめて取得する。 | 401 / 404 |
+| POST /teams/{team_id}/competitions | 幹事 | {"name", "starts_on", "ends_on", "note"} で作成。201。 | 401 / 403 / 404 / 422 (名前の重複は field: name) |
+| GET .../competitions/{cid} | メンバー | 200 (大会 1 件)。 | 401 / 404 |
+| PATCH .../competitions/{cid} | 幹事 | 部分更新。送った項目だけ変える。200。 | 401 / 403 / 404 / 422 |
+| DELETE .../competitions/{cid} | 幹事 | 204。入っていた日程は消えず competition_id が NULL になる。 | 401 / 403 / 404 |
 
 ## 8.8 フェーズ 3: お知らせ
 
@@ -2195,8 +2247,10 @@ Models --> PostgreSQL
 |---|---|---|
 | PATCH .../events/{id} | 結果 (matches) がある日程の種別を match 以外に変更しようとしたら 409 EVENT_HAS_RESULT。 | 2 |
 | DELETE .../events/{id} | 結果がある日程は 409 EVENT_HAS_RESULT (先に結果を削除)。 | 2 |
+| POST / PATCH .../events | competition_id (任意、null で「大会なし」) を受け付ける。同じチームの大会で、種別が match の日程だけ。違えば 422 VALIDATION_ERROR (field: competition_id)。大会に入っている日程を match 以外にするときは、同時に competition_id を null にする。 | 2 |
+| GET .../events・.../events/{id} | 各要素に "competition": {"id", "name"} / null を追加。一覧は competition_id で絞り込める (存在しない・別チームの大会は 404)。 | 2 |
 | GET .../events/{id} | 種別が match で結果があれば "match": {"opponent", "our_score", "opponent_score", "result"} を含める。 | 2 |
-| GET .../events | 各要素に "match_result": "win" / "draw" / "lose" / null を追加。 | 2 |
+| GET .../events | 各要素に "match": {"opponent", "our_score", "opponent_score", "result"} / null を追加。パラメータ has_result=true で、結果が登録された試合だけに絞れる (開始位置の既定は付けない)。 | 2 |
 | DELETE .../members/{uid} | 未払いの会費請求は残す。退会者への新規請求は不可。 | 2 |
 | GET .../events/{id} | guest_attendances、summary.guests、summary.attending_total を追加 (8.9 節)。 | 3 |
 | GET /teams/{id} | 変更なし。ホームのお知らせは GET .../announcements?limit=3 で取得。 | 3 |
@@ -2796,6 +2850,7 @@ Note over A,DB: 「未払いに戻す」場合は同じ transaction で<br/>紐�
 - **得点の記録数は自チームの得点以下**。オウンゴールや記録しない得点があるため、「一致」ではなく「以下」とする。
 - 勝敗は、自チーム得点と相手得点の大小で決める (勝 / 分 / 負)。保存はせず、その都度求める。
 - 結果を再送信 (PUT) すると、出場者と得点は**全件が入れ替わる**。
+- 出場者は在籍メンバーから選ぶ。ただし、その結果にすでに入っている人は、退会後も残せる (古い試合の結果を直すたびに、退会した人を外さなければならなくなるため)。
 - 結果がある日程は、種別の変更・削除ができない。先に結果を削除する。
 
 ### 10.5.3 集計の定義
@@ -2858,6 +2913,14 @@ SELECT COUNT(*) AS played,
 FROM matches m JOIN events e ON e.id = m.event_id
 WHERE e.team_id = :team_id AND e.starts_at >= :from AND e.starts_at < :to;
 ```
+
+### 10.5.5 大会
+
+- 大会はチームに属する。名前はチーム内で重複不可 (前後の空白を除いて比べる)。
+- 大会に入れられるのは、種別が「試合」の日程だけ。1 つの日程が入れる大会は 1 つ。
+- 大会の戦績・成績は、大会に入っている日程のうち、結果が登録された試合だけを、10.5.3 節と同じ定義で集計する。
+- 大会を削除しても、日程と結果は消えない (大会なしに戻る)。
+- 同時実行: 日程の作成・更新は、検査と保存の間に大会を消されないよう大会の行を共有ロックする。大会の削除は、入っている日程 → 大会の順にロックする (日程の更新と同じ順で、行き詰まりを防ぐ)。
 
 ## 10.6 お知らせ・助っ人・フォーメーションボード (フェーズ 3)
 
@@ -3002,6 +3065,8 @@ pytest と FastAPI の TestClient、テスト専用の DB (トランザクショ
 | 4 会費 | fee_charges / fee_charge_members、請求作成・一覧・詳細・編集・削除、入金・未払い戻し (帳簿と同一トランザクション) | 入金と帳簿が常に一致する |
 | 5 画面 | 自分の会費、会費請求、収支帳簿、結果登録、成績、ホーム・日程詳細の追加表示 | 6.5 節・6.7 節の画面が操作できる |
 
+※ 試合結果 (1) と成績 (2) は、画面まで含めて先に実装しました (付録 C)。
+
 ## 12.3 フェーズ 3 の実装順序
 
 | **ステップ** | **内容** | **完了の目安** |
@@ -3103,4 +3168,15 @@ pytest と FastAPI の TestClient、テスト専用の DB (トランザクショ
 | 6 / 6.4.6 直近の日程 | 開始日時が現在以降 | 今日の 0 時以降 | 当日は開始後でも、場所や出欠を確認したいため |
 | 6 / 6.4.6 締切間近 | 定義なし | 締切まで 48 時間以内 | 画面に表示する基準が必要なため |
 | 6 / 10.3 出欠の同時実行 | 定めなし | 回答中は対象の所属の行を共有ロック | 退会処理と重なって、退会者の出欠が残るのを防ぐため |
+| 2-1 / 12.2 実装の順序 | 試合結果・成績の API を作り、画面は最後にまとめて作る | 試合結果と成績は、画面まで含めて先に実装 | 成績を早く確認できるようにし、作った API をすぐ画面で確かめるため |
+| 2-1 / 8.7 PUT .../match 出場者 | 出場者は在籍メンバーのみ | その結果にすでに入っている人は、退会後も残せる | 古い試合の結果を直すとき、退会した人を外さないと保存できなくなるのを防ぐため |
+| 2-1 / 8.7 GET .../match | participants は user_id と name | is_former_member と updated_at を追加 | 入力画面で、退会した出場者に「退会済み」を付けるため |
+| 2-1 / 8.11 日程一覧の応答 | 各要素に match_result (勝・分・負) | match (対戦相手・スコア・勝敗) に置き換え、has_result=true の絞り込みを追加 | 一覧とホームに「勝 3-1 vs 相手」を出すには、勝敗だけでは足りないため。ホームの「直近の試合結果」を 1 回の問い合わせで取れるようにするため |
+| 2-1 / 10.5.2 同時実行 | 定めなし | 結果の登録・削除、日程の種別変更・削除は、日程の行をロックして順番に処理 (出欠の回答は止めない) | 同時の操作で、結果があるのに試合ではない日程や、登録の重複エラーが起きるのを防ぐため |
+| 2-1 / 6.4.9 日程編集 | 結果がある日程は種別を変えられない (API で拒否) | 種別の欄を選べなくして理由を表示。削除ボタンは、結果を先に消す手順を案内 | 押してから断られるより、先に理由を伝えるため |
+| 2-3 / 大会 (新規) | 大会の概念なし。日程と成績は、チーム全体でのみ見られる | 大会・リーグ戦 (competitions) を追加。試合の日程を大会に入れ、大会ごとに日程・戦績・選手別成績を見られる。成績と日程一覧は大会で絞り込める | リーグ戦と大会が並行するとき、試合を分けて管理するため |
+| 2-3 / 大会の入れ方 | (なし) | 大会に入れられるのは種別が試合の日程だけ。存在しない・別チームの大会を日程に指定したときは、404 ではなく 422 (field: competition_id) | 入力欄ごとにエラーを示せるようにするため。他チームの大会の存在も分からない |
+| 2-3 / 大会の削除 | (なし) | 大会だけを削除し、日程と結果は「大会なし」に戻す。削除の確認で、影響する試合の数を示す | 試合の記録を、大会の整理のために失わないため |
+| 2-3 / 成績の年の既定 | 今年 | 大会を選んだときは「すべて」 | 大会は年をまたぐことがあり、今年だけでは試合が見えないことがあるため |
+| 2-2 / 6.5.7 成績の年の選び方 | 年を絞り込む (操作の形は定めなし) | 選択式 (今年から 10 年分と「すべて」) | スマホの幅でも 1 行に収まり、古い年も選べるため |
 

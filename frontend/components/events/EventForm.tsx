@@ -9,6 +9,7 @@ import { SelectField, TextAreaField, TextField } from "@/components/ui/fields";
 import { Notice } from "@/components/ui/parts";
 import { button, CARD } from "@/components/ui/styles";
 import { ApiError, errorMessage } from "@/lib/api/client";
+import type { Competition } from "@/lib/api/competitions";
 import { EVENT_TYPE_LABELS, type EventInput, type EventType } from "@/lib/api/events";
 import { fromInputValue, toInputValue } from "@/lib/date";
 
@@ -21,6 +22,7 @@ export type EventFormValues = {
   location: string;
   note: string;
   deadline: string;
+  competitionId: string; // 大会の ID。空なら大会なし (試合のときだけ使う)
 };
 
 export const EMPTY_EVENT: EventFormValues = {
@@ -31,6 +33,7 @@ export const EMPTY_EVENT: EventFormValues = {
   location: "",
   note: "",
   deadline: "",
+  competitionId: "",
 };
 
 export function toFormValues(event: {
@@ -41,6 +44,7 @@ export function toFormValues(event: {
   location: string | null;
   note: string | null;
   attendance_deadline: string | null;
+  competition: { id: number } | null;
 }): EventFormValues {
   return {
     type: event.type,
@@ -50,6 +54,7 @@ export function toFormValues(event: {
     location: event.location ?? "",
     note: event.note ?? "",
     deadline: toInputValue(event.attendance_deadline),
+    competitionId: event.competition ? String(event.competition.id) : "",
   };
 }
 
@@ -67,11 +72,15 @@ export function EventForm({
   initial,
   submitLabel,
   cancelHref,
+  competitions,
+  typeLocked = false,
   onSubmit,
 }: {
   initial: EventFormValues;
   submitLabel: string;
   cancelHref: string;
+  competitions: Competition[]; // 選べる大会
+  typeLocked?: boolean; // 試合結果が登録されていて、種別を変えられないとき
   onSubmit: (input: EventInput) => Promise<void>;
 }) {
   const [values, setValues] = useState(initial);
@@ -101,6 +110,8 @@ export function EventForm({
         location: values.location,
         note: values.note,
         attendance_deadline: fromInputValue(values.deadline),
+        // 大会に入れられるのは試合だけ。種別を変えたときに、前の選択が残らないようにする
+        competition_id: values.type === "match" && values.competitionId ? Number(values.competitionId) : null,
       });
     } catch (e) {
       if (e instanceof ApiError && e.details) {
@@ -125,13 +136,39 @@ export function EventForm({
     <form onSubmit={handleSubmit} className={`${CARD} flex max-w-xl flex-col gap-4 p-4 sm:p-5`}>
       {formError && <Notice tone="error">{formError}</Notice>}
 
-      <SelectField label="種別" {...bind("type")} error={errors.type} required>
+      <SelectField
+        label="種別"
+        {...bind("type")}
+        error={errors.type}
+        hint={typeLocked ? "試合結果が登録されているため、種別は変更できません。" : undefined}
+        disabled={typeLocked}
+        required
+      >
         {Object.entries(EVENT_TYPE_LABELS).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
       </SelectField>
+      {values.type === "match" && (
+        <SelectField
+          label="大会"
+          {...bind("competitionId")}
+          error={errors.competition_id}
+          hint={
+            competitions.length === 0
+              ? "リーグ戦や大会に入れるときは、先に「大会」の画面で大会を作ってください。"
+              : "リーグ戦や大会に入れると、大会ごとに日程や成績をまとめて見られます。"
+          }
+        >
+          <option value="">大会なし</option>
+          {competitions.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </SelectField>
+      )}
       <TextField
         label="タイトル"
         {...bind("title")}

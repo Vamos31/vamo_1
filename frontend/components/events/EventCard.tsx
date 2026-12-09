@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AttendanceButtons } from "@/components/events/AttendanceButtons";
-import { CountsLine, TypeBadge, WarningBadge } from "@/components/events/badges";
+import { CountsLine, MatchLine, TypeBadge, WarningBadge } from "@/components/events/badges";
 import { CARD } from "@/components/ui/styles";
 import { errorMessage } from "@/lib/api/client";
 import { answerAttendance, STATUSES, type AttendanceStatus, type EventListItem } from "@/lib/api/events";
@@ -50,6 +50,15 @@ export function EventCard({ event, onAnswered }: { event: EventListItem; onAnswe
         </div>
         <p className="mt-1 text-sm">{formatPeriod(event.starts_at, event.ends_at)}</p>
         {event.location && <p className="break-words text-sm text-muted">{event.location}</p>}
+        {event.competition && <p className="break-words text-sm text-muted">大会: {event.competition.name}</p>}
+        {event.match && (
+          <p className="mt-1 text-sm">
+            <MatchLine match={event.match} />
+          </p>
+        )}
+        {!event.match && event.type === "match" && past && (
+          <p className="mt-1 text-sm text-muted">結果は未登録です</p>
+        )}
         <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
           <CountsLine counts={event.counts} />
           {!past && event.attendance_deadline && (

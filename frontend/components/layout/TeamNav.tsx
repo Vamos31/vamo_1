@@ -16,6 +16,8 @@ type Item = {
 const ITEMS: Item[] = [
   { label: "ホーム", path: "" },
   { label: "日程", path: "/events" },
+  { label: "大会", path: "/competitions" },
+  { label: "成績", path: "/stats" },
   { label: "メンバー", path: "/members" },
   { label: "招待リンク", path: "/invitations", adminOnly: true },
 ];

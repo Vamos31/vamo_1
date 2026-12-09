@@ -3,13 +3,15 @@
 // 日程一覧。「今後」「過去」「月ごと」を切り替える。選んだ表示は URL に残る (戻っても保たれる)。
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback } from "react";
 
 import { EventCard } from "@/components/events/EventCard";
 import { LoadError, Loading } from "@/components/LoadState";
+import { SelectField } from "@/components/ui/fields";
 import { EmptyState, PageHeader } from "@/components/ui/parts";
 import { button } from "@/components/ui/styles";
+import { listCompetitions } from "@/lib/api/competitions";
 import { listEvents } from "@/lib/api/events";
 import { useTeam } from "@/lib/contexts";
 import { toInputValue } from "@/lib/date";
@@ -30,6 +32,7 @@ function addMonths(month: string, diff: number): string {
 }
 
 function EventList() {
+  const router = useRouter();
   const team = useTeam();
   const params = useSearchParams();
   const base = `/teams/${team.id}/events`;
@@ -39,6 +42,10 @@ function EventList() {
   const month = /^20\d\d-(0[1-9]|1[0-2])$/.test(requested)
     ? requested
     : toInputValue(new Date().toISOString()).slice(0, 7); // 今月 (日本時間)
+  // 大会で絞り込む (?competition=)
+  const requestedCompetition = params.get("competition") ?? "";
+  const competition = /^[1-9]\d{0,14}$/.test(requestedCompetition) ? requestedCompetition : "";
+  const { data: competitions } = useLoad(useCallback(() => listCompetitions(team.id).catch(() => []), [team.id]));
   const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
 
   const { data, error, reload } = useLoad(
@@ -47,15 +54,18 @@ function EventList() {
         listEvents(team.id, {
           ...(view === "past" && { period: "past" as const }),
           ...(view === "month" && { from: `${month}-01`, to: `${addMonths(month, 1)}-01` }),
+          ...(competition && { competition_id: Number(competition) }),
           limit: PAGE_SIZE,
           offset: (page - 1) * PAGE_SIZE,
         }),
-      [team.id, view, month, page],
+      [team.id, view, month, page, competition],
     ),
   );
 
-  const href = (next: { view: string; month?: string; page?: number }) => {
+  const href = (next: { view: string; month?: string; page?: number; competition?: string }) => {
     const query = new URLSearchParams({ view: next.view });
+    const nextCompetition = next.competition ?? competition;
+    if (nextCompetition) query.set("competition", nextCompetition);
     if (next.view === "month") query.set("month", next.month ?? month);
     if (next.page && next.page > 1) query.set("page", String(next.page));
     return `${base}?${query}`;
@@ -88,6 +98,23 @@ function EventList() {
           </Link>
         ))}
       </nav>
+
+      {((competitions && competitions.length > 0) || competition) && (
+        <div className="mb-4 max-w-64">
+          <SelectField
+            label="大会で絞り込む"
+            value={competition}
+            onChange={(e) => router.push(href({ view, competition: e.target.value }))}
+          >
+            <option value="">すべての日程</option>
+            {competitions?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      )}
 
       {view === "month" && (
         <div className="mb-4 flex items-center justify-between gap-2 sm:justify-start">

@@ -1,4 +1,5 @@
 import { EVENT_TYPE_LABELS, STATUSES, type Counts, type EventType } from "@/lib/api/events";
+import { RESULT_LABELS, type MatchResult, type MatchSummary } from "@/lib/api/matches";
 
 export function TypeBadge({ type }: { type: EventType }) {
   // 試合は目に留まるように塗り、それ以外は枠だけにする
@@ -29,6 +30,34 @@ export function CountsLine({ counts }: { counts: Counts }) {
         </span>
       ))}
       <span>未回答 {counts.unanswered}</span>
+    </span>
+  );
+}
+
+// 勝・分・負。色だけに頼らず、文字でも区別できるようにする
+export function ResultBadge({ result }: { result: MatchResult }) {
+  const style = {
+    win: "border-accent/40 bg-accent-soft text-accent",
+    draw: "border-line text-muted",
+    lose: "border-line bg-background text-foreground",
+  }[result];
+
+  return (
+    <span className={`shrink-0 rounded border px-1.5 py-0.5 text-xs font-bold ${style}`}>
+      {RESULT_LABELS[result]}
+    </span>
+  );
+}
+
+// 勝 3-1 FC ライバル
+export function MatchLine({ match }: { match: MatchSummary }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <ResultBadge result={match.result} />
+      <span className="font-bold">
+        {match.our_score} - {match.opponent_score}
+      </span>
+      <span className="break-all">vs {match.opponent}</span>
     </span>
   );
 }

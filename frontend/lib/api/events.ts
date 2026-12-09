@@ -1,6 +1,7 @@
 // 日程と出欠の API。型は backend/app/schemas/event.py・attendance.py と対応させる。
 
 import { apiFetch } from "@/lib/api/client";
+import type { MatchSummary } from "@/lib/api/matches";
 import type { UserRef } from "@/lib/api/members";
 
 export type EventType = "match" | "practice" | "other";
@@ -28,6 +29,7 @@ export type EventInput = {
   location: string;
   note: string;
   attendance_deadline: string | null;
+  competition_id: number | null; // 試合のときだけ。なければ「大会なし」
 };
 
 type EventBase = {
@@ -40,6 +42,7 @@ type EventBase = {
   location: string | null;
   note: string | null;
   attendance_deadline: string | null;
+  competition: { id: number; name: string } | null; // 属する大会
   created_by: UserRef;
   created_at: string;
   updated_at: string;
@@ -54,6 +57,7 @@ export type EventListItem = EventBase & {
   is_deadline_passed: boolean;
   is_deadline_soon: boolean;
   counts: Counts;
+  match: MatchSummary | null; // 試合結果が登録されていれば
 };
 
 export type AttendanceEntry = UserRef & {
@@ -69,13 +73,23 @@ export type EventDetail = EventBase & {
   can_answer: boolean;
   is_deadline_passed: boolean;
   summary: Counts;
+  match: MatchSummary | null; // 試合結果が登録されていれば
   attendances: AttendanceEntry[];
   unanswered: UserRef[];
 };
 
 export function listEvents(
   teamId: number,
-  params: { period?: "past"; from?: string; to?: string; limit?: number; offset?: number } = {},
+  params: {
+    period?: "past";
+    from?: string;
+    to?: string;
+    order?: "asc" | "desc";
+    has_result?: boolean; // 結果が登録された試合だけ
+    competition_id?: number; // 大会で絞り込む
+    limit?: number;
+    offset?: number;
+  } = {},
 ) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {

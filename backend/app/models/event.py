@@ -11,6 +11,8 @@ class Event(Base):
     __table_args__ = (
         # チームの日程一覧を、開始日時の順に引くので索引をつける
         Index("ix_events_team_id_starts_at", "team_id", "starts_at"),
+        # 大会ごとの日程・成績を引く
+        Index("ix_events_competition_id", "competition_id"),
         CheckConstraint("ends_at IS NULL OR ends_at > starts_at", name="ends_after_starts"),
         CheckConstraint(
             "attendance_deadline IS NULL OR attendance_deadline <= starts_at",
@@ -20,6 +22,10 @@ class Event(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    # 属する大会 (種別が試合のときだけ。なければ「大会なし」)。大会を消しても日程は残す
+    competition_id: Mapped[int | None] = mapped_column(
+        ForeignKey("competitions.id", ondelete="SET NULL")
+    )
     type: Mapped[str] = mapped_column(
         Enum("match", "practice", "other", name="event_type",
              native_enum=False, create_constraint=True)

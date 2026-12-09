@@ -6,7 +6,7 @@ from app.core.config import settings
 from app.core.logging import setup_logging
 from app.db import engine
 from app.errors import error_response, register_exception_handlers
-from app.routers import attendances, auth, events, invitations, members, teams
+from app.routers import attendances, auth, competitions, events, invitations, matches, members, stats, teams
 
 setup_logging()
 app = FastAPI()
@@ -40,7 +40,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 
-for module in (auth, teams, members, invitations, events, attendances):
+for module in (auth, teams, members, invitations, competitions, events, attendances, matches, stats):
     app.include_router(module.router)
 
 

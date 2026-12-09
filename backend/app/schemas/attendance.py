@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, BeforeValidator, Field
 
 from app.schemas.event import EventOut, _blank_to_none
+from app.schemas.match import MatchSummary
 from app.schemas.member import UserRef
 
 AttendanceStatus = Literal["attending", "undecided", "not_attending"]
@@ -47,6 +48,7 @@ class EventListItem(EventOut):
     is_deadline_passed: bool
     is_deadline_soon: bool
     counts: Counts
+    match: MatchSummary | None  # 試合結果が登録されていれば
 
 
 class EventListResponse(BaseModel):
@@ -59,5 +61,6 @@ class EventDetail(EventOut):
     can_answer: bool
     is_deadline_passed: bool
     summary: Counts
+    match: MatchSummary | None  # 試合結果が登録されていれば
     attendances: list[AttendanceEntry]
     unanswered: list[UserRef]

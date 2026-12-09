@@ -6,6 +6,15 @@ from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator, 
 from app.schemas.member import UserRef
 
 EventType = Literal["match", "practice", "other"]
+# DB の bigint に収まらない値は、検索の途中でエラー (500) になるので入口ではじく
+CompetitionId = Annotated[int, Field(ge=1, le=2**63 - 1)]
+
+
+class CompetitionRef(BaseModel):
+    """日程が属する大会の、名前だけの表示用。"""
+
+    id: int
+    name: str
 
 
 def _blank_to_none(value):
@@ -36,6 +45,7 @@ class EventCreateRequest(BaseModel):
     location: Location = None
     note: Note = None
     attendance_deadline: DateTime | None = None
+    competition_id: CompetitionId | None = None  # 試合のときだけ指定できる
 
 
 class EventUpdateRequest(BaseModel):
@@ -51,6 +61,7 @@ class EventUpdateRequest(BaseModel):
     location: Location = None
     note: Note = None
     attendance_deadline: DateTime | None = None
+    competition_id: CompetitionId | None = None  # null を送ると「大会なし」に戻る
 
 
 class EventOut(BaseModel):
@@ -63,6 +74,7 @@ class EventOut(BaseModel):
     location: str | None
     note: str | None
     attendance_deadline: datetime | None
+    competition: CompetitionRef | None
     created_by: UserRef
     created_at: datetime
     updated_at: datetime
