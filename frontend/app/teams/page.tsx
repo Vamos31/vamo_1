@@ -1,84 +1,56 @@
 "use client";
 
-// チーム選択画面 (仮)。ユーザー名の表示とログアウトだけ。
+// チーム選択画面。所属チームの一覧と、チーム作成への入口。
+// ログインの確認とヘッダは layout.tsx が行う。
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import Link from "next/link";
 
-import { ApiError, apiFetch } from "@/lib/api/client";
+import { RoleBadge } from "@/components/RoleBadge";
+import { useSession } from "@/lib/contexts";
 
-// GET /me が返すデータの形
-type User = {
-  id: number;
-  name: string;
-  email: string;
-};
+const CREATE_BUTTON =
+  "inline-block rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800";
 
 export default function TeamsPage() {
-  const router = useRouter();
-
-  const [user, setUser] = useState<User | null>(null); // null は「まだ取得できていない」
-  const [error, setError] = useState("");
-  const [loggingOut, setLoggingOut] = useState(false);
-
-  // 画面を開いたときに、ログイン中のユーザーを取得する
-  useEffect(() => {
-    apiFetch<User>("/me")
-      .then((data) => setUser(data))
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 401) {
-          // 未ログイン。ログイン後にこの画面へ戻れるよう next を付ける
-          router.replace("/login?next=/teams");
-        } else {
-          setError(e instanceof ApiError ? e.message : "エラーが発生しました");
-        }
-      });
-  }, [router]);
-
-  async function handleLogout() {
-    setError("");
-    setLoggingOut(true);
-
-    try {
-      await apiFetch("/auth/logout", { method: "POST" });
-      router.replace("/login");
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "エラーが発生しました");
-      setLoggingOut(false);
-    }
-  }
-
-  // ユーザーを取得できるまでは、画面の中身を出さない
-  if (!user) {
-    return <main className="p-6">{error || "読み込み中..."}</main>;
-  }
+  const { teams } = useSession();
 
   return (
-    <>
-      <header className="flex items-center justify-between gap-4 border-b border-gray-300 px-4 py-3">
-        <span className="font-bold">チーム運営管理</span>
-        <div className="flex items-center gap-3 text-sm">
-          <span>{user.name} さん</span>
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="rounded-md border border-gray-400 px-3 py-1 hover:bg-gray-500/10 disabled:opacity-50"
-          >
-            ログアウト
-          </button>
-        </div>
-      </header>
+    <main className="mx-auto w-full max-w-2xl px-4 py-8">
+      <h1 className="mb-4 text-2xl font-bold">チーム選択</h1>
 
-      <main className="mx-auto w-full max-w-2xl px-4 py-8">
-        <h1 className="mb-4 text-2xl font-bold">チーム選択</h1>
-        {error && (
-          <p role="alert" className="mb-4 text-sm text-red-600">
-            {error}
+      {teams.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-gray-500/40 px-6 py-10 text-center">
+          <p className="mb-1 font-bold">まだチームに所属していません</p>
+          <p className="mb-6 text-sm text-gray-500">
+            チームを作るか、招待リンクを受け取った場合はそのリンクを開いて参加してください。
           </p>
-        )}
-        <p className="text-sm">チームの一覧と作成は、これから実装します。</p>
-      </main>
-    </>
+          <Link href="/teams/new" className={CREATE_BUTTON}>
+            チームを作る
+          </Link>
+        </div>
+      ) : (
+        <>
+          <ul className="mb-6 space-y-2">
+            {teams.map((team) => (
+              <li key={team.id}>
+                <Link
+                  href={`/teams/${team.id}`}
+                  className="flex items-center gap-3 rounded-lg border border-gray-500/30 px-4 py-4 hover:border-emerald-600 hover:bg-emerald-600/5"
+                >
+                  <span className="min-w-0 flex-1 break-words font-bold">{team.name}</span>
+                  <RoleBadge role={team.role} />
+                  <span aria-hidden="true" className="text-gray-500">
+                    ›
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href="/teams/new" className={CREATE_BUTTON}>
+            チームを作る
+          </Link>
+        </>
+      )}
+    </main>
   );
 }

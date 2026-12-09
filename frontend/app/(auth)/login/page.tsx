@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type SubmitEvent } from "react";
 
 import { TextField } from "@/components/auth/TextField";
+import { afterLoginPath } from "@/lib/after-login";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import { safeNextPath } from "@/lib/next-path";
 
 function SignupForm() {
   const router = useRouter();
@@ -32,7 +32,7 @@ function SignupForm() {
 
     try {
       await apiFetch("/auth/login", { method: "POST", body: { email, password } });
-      router.push(safeNextPath(next));
+      router.push(await afterLoginPath(next));
     } catch (error) {
       setFormError(error instanceof ApiError ? error.message : "エラーが発生しました");
       setSubmitting(false); // 成功時は画面が移動するので、失敗時だけボタンを戻す
